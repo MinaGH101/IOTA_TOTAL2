@@ -1,0 +1,69 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: iota_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: iota_portal_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "2558"
+    ports:
+      - "5432:5432"
+    volumes:
+      - iota_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d iota_portal_db"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iota_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      PYTHONPATH: /app/src
+      POSTGRES_SERVER: db
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "2558"
+      POSTGRES_DB: iota_portal_db
+      DATABASE_URL: postgresql+asyncpg://postgres:2558@db:5432/iota_portal_db
+      SQLALCHEMY_DATABASE_URL: postgresql+asyncpg://postgres:2558@db:5432/iota_portal_db
+      WATCHFILES_FORCE_POLLING: "true"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: iota_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api/v1
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+
+volumes:
+  iota_postgres_data:
+  frontend_node_modules:
