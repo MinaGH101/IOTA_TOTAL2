@@ -1,15 +1,57 @@
 import { motion, useInView } from "motion/react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, CalendarDays, Clock3, Newspaper, Radio } from "lucide-react";
-import { newsItems } from "./newsData";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/+$/, "");
+const BACKEND_BASE_URL = (import.meta.env.VITE_BACKEND_URL || API_BASE_URL.replace(/\/api\/v1\/?$/, "")).replace(/\/+$/, "");
+
+function getMediaUrl(fileUrl?: string | null) {
+  if (!fileUrl) return "";
+  if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) return fileUrl;
+  if (fileUrl.startsWith("/static/")) return `${BACKEND_BASE_URL}${fileUrl}`;
+  if (fileUrl.startsWith("static/")) return `${BACKEND_BASE_URL}/${fileUrl}`;
+  if (fileUrl.startsWith("/uploads/")) return `${BACKEND_BASE_URL}/static${fileUrl}`;
+  if (fileUrl.startsWith("uploads/")) return `${BACKEND_BASE_URL}/static/${fileUrl}`;
+  return fileUrl;
+}
+
+type ContentBlock = { type?: string; title?: string; content?: string; body?: string; src?: string; image?: string; url?: string; alt?: string };
+type ApiNews = { title: string; slug: string; summary: string; is_breaking_news?: boolean; published_at?: string | null; created_at?: string; content_blocks?: ContentBlock[]; cover_image?: { file_url?: string | null; url?: string | null; alt_text?: string | null } | null };
+type ViewNews = { title: string; slug: string; summary: string; category: string; date: string; time: string; image: string; heroImage: string; source: string; location: string; readTime: string; tags: string[]; highlights: string[]; lead: string; quote?: string; paragraphs: { title?: string; body: string; image?: string }[] };
+const fallbackNewsImage = "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80";
+function formatDate(value?: string | null) { if (!value) return "—"; const date = new Date(value); if (Number.isNaN(date.getTime())) return "—"; return date.toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" }); }
+function formatTime(value?: string | null) { if (!value) return "—"; const date = new Date(value); if (Number.isNaN(date.getTime())) return "—"; return date.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); }
+function getBlockImage(block?: ContentBlock) { return getMediaUrl(block?.src || block?.image || block?.url || ""); }
+function getNewsImage(news: ApiNews) { const cover = getMediaUrl(news.cover_image?.file_url || news.cover_image?.url || ""); if (cover) return cover; const imageBlock = news.content_blocks?.find((block) => block.type === "image" && getBlockImage(block)); return getBlockImage(imageBlock) || fallbackNewsImage; }
+function mapNews(news: ApiNews): ViewNews { const blocks = Array.isArray(news.content_blocks) ? news.content_blocks : []; const textBlocks = blocks.filter((block) => block.type !== "image" && (block.content || block.body)); const imageBlocks = blocks.filter((block) => block.type === "image" && getBlockImage(block)); const paragraphs = textBlocks.filter((block) => block.type === "paragraph" || !block.type); const highlights = textBlocks.filter((block) => block.type === "highlight").map((block) => block.content || block.body || "").filter(Boolean); const quoteBlock = textBlocks.find((block) => block.type === "quote"); const words = textBlocks.map((block) => block.content || block.body || "").join(" ").split(/\s+/).filter(Boolean).length; const readMinutes = Math.max(1, Math.ceil(words / 180)); const dateValue = news.published_at || news.created_at; const mappedParagraphs = paragraphs.map((block, index) => ({ title: block.title, body: block.content || block.body || "", image: getBlockImage(imageBlocks[index]) || undefined })); return { title: news.title, slug: news.slug, summary: news.summary, category: news.is_breaking_news ? "خبر فوری" : "خبر شرکت", date: formatDate(dateValue), time: formatTime(dateValue), image: getNewsImage(news), heroImage: getNewsImage(news), source: "یوتا", location: "ایران", readTime: `${readMinutes} دقیقه مطالعه`, tags: news.is_breaking_news ? ["خبر فوری", "یوتا"] : ["خبر", "یوتا"], highlights: highlights.length ? highlights : [news.summary], lead: paragraphs[0]?.content || paragraphs[0]?.body || news.summary, quote: quoteBlock?.content || quoteBlock?.body, paragraphs: mappedParagraphs.length ? mappedParagraphs : [{ body: news.summary, image: getBlockImage(imageBlocks[0]) || undefined }] }; }
 
 export function News() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.2 });
+  const [newsItems, setNewsItems] = useState<ViewNews[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch(`${API_BASE_URL}/cms/news?limit=4`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Failed to load news");
+        return response.json();
+      })
+      .then((data: ApiNews[]) => {
+        if (isMounted) setNewsItems(Array.isArray(data) ? data.map(mapNews).slice(0, 4) : []);
+      })
+      .catch((error) => {
+        console.error("News API error:", error);
+        if (isMounted) setNewsItems([]);
+      });
+    return () => { isMounted = false; };
+  }, []);
+
   const latestNews = newsItems.slice(0, 4);
   const leadNews = latestNews[0];
   const sideNews = latestNews.slice(1);
+
+  if (!leadNews) return null;
 
   return (
     <section

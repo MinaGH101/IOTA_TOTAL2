@@ -25,3 +25,4 @@ python-slugify
 pillow
 httpx
 requests
+WTForms==3.1.2

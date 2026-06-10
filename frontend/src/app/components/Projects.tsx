@@ -8,6 +8,8 @@ import contactImage from "../../assets/sd.png";
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
+const BACKEND_BASE_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+
 const PROJECTS_API_URL = `${API_BASE_URL}/projects/portfolio?skip=0&limit=20`;
 
 type MediaAssetResponse = {
@@ -38,7 +40,7 @@ const getProjectImage = (project: IotaProjectResponse) => {
     return imageUrl;
   }
 
-  return `${API_BASE_URL}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
+  return `${BACKEND_BASE_URL}${imageUrl.startsWith("/") ? "" : "/"}${imageUrl}`;
 };
 
 const formatProjectDate = (date?: string | null) => {

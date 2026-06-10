@@ -585,6 +585,21 @@ class CreateClientProjectAdmin(BaseView):
 class UserAdmin(ModelView, model=User):
     column_list = [User.email, User.is_active, User.created_at]
     column_searchable_list = [User.email]
+
+    form_columns = [
+        User.email,
+        User.hashed_password,
+        User.is_active,
+        "roles",
+    ]
+
+    form_ajax_refs = {
+        "roles": {
+            "fields": ("name", "slug"),
+            "page_size": 20,
+        },
+    }
+
     icon = "fa-solid fa-user"
 
 
@@ -597,12 +612,32 @@ class ProfileAdmin(ModelView, model=Profile):
 class RoleAdmin(ModelView, model=Role):
     column_list = [Role.name, Role.slug]
     column_searchable_list = [Role.name, Role.slug]
+
+    form_columns = [
+        Role.name,
+        Role.slug,
+        "permissions",
+    ]
+
+    form_ajax_refs = {
+        "permissions": {
+            "fields": ("name", "slug"),
+            "page_size": 20,
+        },
+    }
+
     icon = "fa-solid fa-users-gear"
 
 
 class PermissionAdmin(ModelView, model=Permission):
     column_list = [Permission.name, Permission.slug]
     column_searchable_list = [Permission.slug, Permission.name]
+
+    form_columns = [
+        Permission.name,
+        Permission.slug,
+    ]
+
     icon = "fa-solid fa-key"
 
 

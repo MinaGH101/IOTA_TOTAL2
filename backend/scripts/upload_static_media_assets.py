@@ -12,7 +12,7 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "123456")
 
 # Inside your Docker backend container this is probably app/static/uploads.
 # You can override it with:
-# UPLOADS_DIR="src/app/static/uploads" python scripts/upload_static_media_assets.py
+# UPLOADS_DIR="src/app/uploads" python scripts/upload_static_media_assets.py
 UPLOADS_DIR = Path(os.getenv("UPLOADS_DIR", "src/static/uploads"))
 
 FILES_TO_UPLOAD = [

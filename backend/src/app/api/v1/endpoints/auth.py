@@ -128,6 +128,13 @@ async def login_access_token(
     }
 
 
+
+
+@router.get("/me", response_model=auth_schemas.UserMeResponse)
+async def read_user_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
 @router.patch("/me/profile", response_model=auth_schemas.UserMeResponse)
 async def update_my_profile(
     payload: auth_schemas.ProfileUpdate,

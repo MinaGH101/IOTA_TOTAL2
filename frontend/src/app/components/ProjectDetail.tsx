@@ -13,6 +13,8 @@ import {
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
+const BACKEND_BASE_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+
 type MediaAsset = {
   id: string;
   file_name: string;
@@ -69,7 +71,7 @@ function buildAssetUrl(fileUrl?: string | null) {
     return fileUrl;
   }
 
-  return `${API_BASE_URL}${fileUrl.startsWith("/") ? fileUrl : `/${fileUrl}`}`;
+  return `${BACKEND_BASE_URL}${fileUrl.startsWith("/") ? fileUrl : `/${fileUrl}`}`;
 }
 
 function formatPersianDate(date?: string | null) {

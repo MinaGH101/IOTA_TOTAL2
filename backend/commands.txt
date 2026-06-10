@@ -49,3 +49,13 @@ git clean -fd
 
 curl -X GET "http://localhost:8000/api/v1/auth/me" \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODAzMDUwMzIsInN1YiI6IjQyMDhhYTYzLTdmNzQtNGI5NC04M2JiLWI4ZmViN2U3YTU2ZiIsInR5cGUiOiJhY2Nlc3MifQ.trmS7YH9dXkVhVc_yiSD5HkFEpyNWn4fIdJwwvu54SQ"
+  
+
+
+docker compose exec backend python /app/src/app/seed_iota_services.py
+docker compose exec backend python /app/src/app/seed_iota_articles.py
+docker compose exec backend python /app/src/app/seed_iota_projects.py
+docker compose exec backend python /app/src/app/seed_iota_news.py
+
+
+docker compose logs backend --tail=100

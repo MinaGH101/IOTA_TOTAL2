@@ -72,7 +72,7 @@ class iotaProject(Base):
         onupdate=datetime.utcnow,
     )
 
-    cover_image = relationship("MediaAsset", foreign_keys=[cover_image_id])
+    cover_image = relationship("MediaAsset", foreign_keys=[cover_image_id], lazy="selectin")
 
     def __str__(self) -> str:
         return f"{self.title} ({self.slug})"
